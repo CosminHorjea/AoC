@@ -2,7 +2,7 @@ import re
 import sys
 
 
-def apply_button(state: int, button: str, part2=False):
+def apply_button(state: int, button: str, max_len: int | None = None):
   if button == "[bksp]":
     new_state = state // 10
   elif button == "[oct]":
@@ -17,7 +17,7 @@ def apply_button(state: int, button: str, part2=False):
     new_state = int(str(state).replace(m[1], m[2]))
   else:
     raise ValueError(f"unknown button {button}")
-  if len(str(new_state)) > 4:
+  if max_len is not None and len(str(new_state)) > max_len:
     return state
   return new_state
 
@@ -35,24 +35,24 @@ assert apply_button(118, "[/7]") == 16
 assert apply_button(101, "[1->8]") == 808
 assert apply_button(0, "[0->8]") == 8
 assert apply_button(4096, "[*2]") == 8192
-assert apply_button(8192, "[*2]") == 8192
+assert apply_button(8192, "[*2]", max_len=4) == 8192
+assert apply_button(8192, "[*2]") == 16384
 
 
-def bfs(start: int, buttons, max_steps: int) -> set[int]:
+def bfs(start: int, buttons, max_steps: int | None = None, max_len: int | None = None) -> set[int]:
+  """All states reachable in at most max_steps presses (None = until nothing new)."""
   seen = {start}
   nodes = {start}
-  for step in range(max_steps):
-    nodes = {apply_button(s, b) for s in nodes for b in buttons} - seen
-    if len(nodes) == 0:
-      print(f"Finised iterating after {step} steps")
-      return seen
+  steps = 0
+  while nodes and (max_steps is None or steps < max_steps):
+    nodes = {apply_button(s, b, max_len) for s in nodes for b in buttons} - seen
     seen |= nodes
+    steps += 1
   return seen
 
 
 if __name__ == "__main__":
   with open(sys.argv[1]) as f:
     buttons = f.read().split()
-  reachable = bfs(0, buttons, 3)
-  print("part1:", sum(reachable))
-  print("part2:", sum(bfs(0, buttons=buttons, max_steps=100)))
+  print("part1:", sum(bfs(0, buttons, max_steps=3)))
+  print("part2:", sum(bfs(0, buttons, max_len=4)))
